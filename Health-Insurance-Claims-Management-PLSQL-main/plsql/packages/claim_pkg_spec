@@ -1,0 +1,18 @@
+create or replace package claim_pkg as
+    procedure submit_claim(
+        p_policy_id number,
+        p_hospital_id number,
+        p_amount number
+    );
+    
+    procedure approve_claim(
+        p_claim_id number
+    );
+    
+    procedure reject_claim(
+        p_claim_id number,
+        p_reason varchar2
+    );
+
+end claim_pkg;
+/

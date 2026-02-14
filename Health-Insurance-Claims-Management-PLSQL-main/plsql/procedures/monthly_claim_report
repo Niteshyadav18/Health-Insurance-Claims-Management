@@ -1,0 +1,77 @@
+CREATE OR REPLACE PROCEDURE monthly_claim_report (
+    p_month IN NUMBER,   -- 1 to 12
+    p_year  IN NUMBER    -- e.g. 2025
+) IS
+    v_total_claims        NUMBER;
+    v_approved_claims     NUMBER;
+    v_rejected_claims     NUMBER;
+    v_total_claim_amount  NUMBER;
+    v_total_approved_amt  NUMBER;
+BEGIN
+    -- Validate input
+    IF p_month NOT BETWEEN 1 AND 12 THEN
+        DBMS_OUTPUT.PUT_LINE('Invalid month');
+        RETURN;
+    END IF;
+
+    IF p_year < 2000 THEN
+        DBMS_OUTPUT.PUT_LINE('Invalid year');
+        RETURN;
+    END IF;
+
+    -- Total claims
+    SELECT COUNT(*)
+    INTO v_total_claims
+    FROM claims
+    WHERE EXTRACT(MONTH FROM claim_date) = p_month
+      AND EXTRACT(YEAR  FROM claim_date) = p_year;
+
+    -- Approved claims
+    SELECT COUNT(*)
+    INTO v_approved_claims
+    FROM claims
+    WHERE claim_status = 'APPROVED'
+      AND EXTRACT(MONTH FROM claim_date) = p_month
+      AND EXTRACT(YEAR  FROM claim_date) = p_year;
+
+    -- Rejected claims
+    SELECT COUNT(*)
+    INTO v_rejected_claims
+    FROM claims
+    WHERE claim_status = 'REJECTED'
+      AND EXTRACT(MONTH FROM claim_date) = p_month
+      AND EXTRACT(YEAR  FROM claim_date) = p_year;
+
+    -- Total claim amount
+    SELECT NVL(SUM(claim_amount), 0)
+    INTO v_total_claim_amount
+    FROM claims
+    WHERE EXTRACT(MONTH FROM claim_date) = p_month
+      AND EXTRACT(YEAR  FROM claim_date) = p_year;
+
+    -- Total approved amount
+    SELECT NVL(SUM(approved_amount), 0)
+    INTO v_total_approved_amt
+    FROM claims
+    WHERE claim_status = 'APPROVED'
+      AND EXTRACT(MONTH FROM claim_date) = p_month
+      AND EXTRACT(YEAR  FROM claim_date) = p_year;
+
+    -- Output report
+    DBMS_OUTPUT.PUT_LINE('--- Monthly Claim Report ---');
+    DBMS_OUTPUT.PUT_LINE('Month / Year        : ' || p_month || '/' || p_year);
+    DBMS_OUTPUT.PUT_LINE('Total Claims        : ' || v_total_claims);
+    DBMS_OUTPUT.PUT_LINE('Approved Claims     : ' || v_approved_claims);
+    DBMS_OUTPUT.PUT_LINE('Rejected Claims     : ' || v_rejected_claims);
+    DBMS_OUTPUT.PUT_LINE('Total Claim Amount  : ' || v_total_claim_amount);
+    DBMS_OUTPUT.PUT_LINE('Total Approved Amt  : ' || v_total_approved_amt);
+
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('No claim data found for given month');
+
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error generating monthly report');
+        RAISE;
+END monthly_claim_report;
+/

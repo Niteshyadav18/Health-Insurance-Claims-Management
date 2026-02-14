@@ -1,0 +1,98 @@
+create or replace package body claim_pkg as
+
+    procedure submit_claim(
+        p_policy_id number,
+        p_hospital_id number,
+        p_amount number
+    ) is
+        v_policy_status varchar2(20);
+    begin
+        select status 
+        into v_policy_status 
+        from policies 
+        where policy_id = p_policy_id;
+        
+        IF v_policy_status <> 'ACTIVE' THEN
+            dbms_output.put_line('Policy is not active');
+            --RAISE_APPLICATION_ERROR(-20001, 'Policy is not active');
+        END IF;
+    
+        IF p_amount <= 0 THEN
+            dbms_output.put_line('Invalid claim amount');
+            --RAISE_APPLICATION_ERROR(-20002, 'Invalid claim amount');
+        END IF;
+        
+        INSERT INTO claims
+        VALUES (
+            claims_seq.NEXTVAL,
+            p_policy_id,
+            p_hospital_id,
+            p_amount,
+            SYSDATE,
+            'SUBMITTED',
+            NULL
+        );
+        
+        COMMIT;
+    
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            --RAISE_APPLICATION_ERROR(-20003, 'Policy not found');
+            dbms_output.put_line('Policy not found');
+    
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+    END submit_claim;
+    
+
+    PROCEDURE approve_claim(p_claim_id NUMBER) IS
+        v_coverage NUMBER;
+    BEGIN
+        SELECT p.coverage_amount
+        INTO v_coverage
+        FROM policies p
+        JOIN claims c ON p.policy_id = c.policy_id
+        WHERE c.claim_id = p_claim_id;
+
+        UPDATE claims
+        SET claim_status = 'APPROVED',
+            approved_amount = LEAST(claim_amount, v_coverage)
+        WHERE claim_id = p_claim_id;
+
+        COMMIT;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            dbms_output.put_line('Claim not found');
+            --RAISE_APPLICATION_ERROR(-20010, 'Claim not found');
+    
+        WHEN TOO_MANY_ROWS THEN
+            dbms_output.put_line('Duplicate claim data');
+            --RAISE_APPLICATION_ERROR(-20011, 'Duplicate claim data');
+    
+        WHEN OTHERS THEN
+            ROLLBACK;
+            RAISE;
+
+    END approve_claim;
+
+    PROCEDURE reject_claim(p_claim_id NUMBER, p_reason VARCHAR2) IS
+    BEGIN
+        UPDATE claims
+        SET claim_status = 'REJECTED'
+        WHERE claim_id = p_claim_id;
+
+        COMMIT;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            DBMS_OUTPUT.PUT_LINE('Claim ID does not exist');
+            -- RAISE_APPLICATION_ERROR(-20033, 'Claim ID does not exist');
+    
+        WHEN OTHERS THEN
+            ROLLBACK;
+            DBMS_OUTPUT.PUT_LINE('Unexpected error while rejecting claim');
+            RAISE;
+    END reject_claim;
+
+END claim_pkg;    
+/

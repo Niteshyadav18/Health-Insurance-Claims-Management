@@ -1,0 +1,43 @@
+set serveroutput on;
+
+create table patients(
+    patient_id number primary key,
+    patient_name varchar2(100),
+    dob date,
+    gender varchar2(10),
+    mobile number(10)
+);
+
+create table policies(
+    policy_id number primary key,
+    patient_id number references patients(patient_id),
+    policy_number varchar2(50),
+    coverage_amount number,
+    policy_start date,
+    policy_end date,
+    status varchar2(20)
+);
+
+create table hospitals(
+    hospital_id number primary key,
+    hospital_name varchar2(100),
+    city varchar2(20)
+);
+
+create table claims(
+    claim_id number primary key,
+    policy_id number references policies(policy_id),
+    hospital_id number references hospitals(hospital_id),
+    claim_amount number,
+    claim_date date,
+    claim_status varchar2(20),
+    approved_amount number
+);
+
+create table claim_payments(
+    payment_id number primary key,
+    claim_id number references claims(claim_id),
+    payment_date date,
+    paid_amount number,
+    payment_status varchar2(20)
+);

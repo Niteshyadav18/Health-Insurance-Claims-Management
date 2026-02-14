@@ -1,0 +1,2 @@
+CREATE INDEX idx_claim_status ON claims(claim_status);
+CREATE INDEX idx_policy_patient ON policies(patient_id);

@@ -1,0 +1,21 @@
+CREATE OR REPLACE TRIGGER trg_claim_payment
+AFTER UPDATE OF claim_status ON claims
+FOR EACH ROW
+WHEN (NEW.claim_status = 'APPROVED')
+BEGIN
+    IF :NEW.approved_amount IS NULL THEN
+        dbms_output.put_line('Approved amount missing');
+    END IF;
+
+    INSERT INTO claim_payments
+    VALUES (
+        payments_seq.NEXTVAL,
+        :NEW.claim_id,
+        SYSDATE,
+        :NEW.approved_amount,
+        'PAID'
+    );
+EXCEPTION
+    WHEN OTHERS THEN
+        dbms_output.put_line('Payment trigger failed');
+END;
